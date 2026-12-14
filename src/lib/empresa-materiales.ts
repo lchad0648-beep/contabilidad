@@ -41,6 +41,13 @@ export async function crearBodega(empresaId: number, nombre: string) {
   await getDb().prepare(`INSERT INTO empresa_bodegas (empresa_id, nombre) VALUES (?, ?)`).run(empresaId, nombre);
 }
 
+export async function eliminarBodega(empresaId: number, bodegaId: number): Promise<boolean> {
+  const result = await getDb().prepare(`DELETE FROM empresa_bodegas b
+    WHERE b.id = ? AND b.empresa_id = ?
+      AND NOT EXISTS (SELECT 1 FROM empresa_materiales m WHERE m.bodega_id = b.id)`).run(bodegaId, empresaId);
+  return result.changes > 0;
+}
+
 export async function listMovimientos(empresaId: number): Promise<MovimientoRow[]> {
   return getDb().prepare(`SELECT mm.*, m.nombre AS material_nombre, b.nombre AS bodega_nombre
     FROM empresa_movimientos_material mm JOIN empresa_materiales m ON m.id = mm.material_id

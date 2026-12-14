@@ -4,7 +4,7 @@ import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { getCurrentEmpresa } from "./empresa-auth";
 import { getCurrentUser } from "./auth";
-import { crearMaterial, eliminarMaterial, crearBodega, registrarMovimiento } from "./empresa-materiales";
+import { crearMaterial, eliminarMaterial, crearBodega, eliminarBodega, registrarMovimiento } from "./empresa-materiales";
 import {
   contratarUsuario,
   despedirEmpleado,
@@ -73,6 +73,14 @@ export async function crearBodegaAction(formData: FormData) {
   const nombre = String(formData.get("nombre") ?? "").trim();
   if (!nombre || nombre.length > 120) throw new Error("Indica un nombre de bodega válido.");
   await crearBodega(empresa.id, nombre);
+  revalidatePath("/empresa/logistica");
+}
+
+export async function eliminarBodegaAction(id: number) {
+  const empresa = await requireEmpresa();
+  if (!Number.isSafeInteger(id) || id <= 0) throw new Error("Bodega inválida.");
+  const deleted = await eliminarBodega(empresa.id, id);
+  if (!deleted) throw new Error("La bodega contiene materiales o no existe.");
   revalidatePath("/empresa/logistica");
 }
 

@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { getCurrentEmpresa } from "@/lib/empresa-auth";
 import { listMateriales, listBodegas, listMovimientos, precioUnitario, totalMaterial } from "@/lib/empresa-materiales";
-import { crearBodegaAction, eliminarMaterialAction, registrarMovimientoAction } from "@/lib/empresa-actions";
+import { crearBodegaAction, eliminarBodegaAction, eliminarMaterialAction, registrarMovimientoAction } from "@/lib/empresa-actions";
 import Icon from "@/components/Icon";
 import LogisticaRefresh from "@/components/LogisticaRefresh";
 
@@ -56,9 +56,15 @@ export default async function LogisticaPage() {
             const items = materiales.filter((m) => m.bodega_id === b.id);
             const valor = items.reduce((sum, m) => sum + totalMaterial(m), 0);
             return <div key={b.id} className="rounded-xl border border-black/10 p-4 dark:border-white/10">
-              <p className="font-medium dark:text-slate-100">{b.nombre}</p>
+              <div className="flex items-center justify-between gap-2">
+                <p className="font-medium dark:text-slate-100">{b.nombre}</p>
+                {items.length === 0 && <form action={eliminarBodegaAction.bind(null, b.id)}>
+                  <button type="submit" className="text-xs text-red-600 hover:underline dark:text-red-400" aria-label={`Eliminar bodega ${b.nombre}`}>Eliminar</button>
+                </form>}
+              </div>
               <p className="text-sm text-gray-500 dark:text-slate-400">{items.length} material(es) · {valor.toLocaleString("es", { style: "currency", currency: "USD" })}</p>
               <p className="mt-2 text-xs text-gray-500 dark:text-slate-400">{items.map((m) => `${m.nombre}: ${m.cantidad.toLocaleString("es")}`).join(" · ") || "Sin materiales"}</p>
+              {items.length > 0 && <p className="mt-2 text-xs text-gray-500 dark:text-slate-400">Para eliminarla, retira primero sus materiales.</p>}
             </div>;
           })}</div>}
       </div>
