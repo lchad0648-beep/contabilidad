@@ -2,6 +2,12 @@ This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-
 
 ## Getting Started
 
+## Bodegas e inventario
+
+En **Empresa → Logística** se crean bodegas y se asigna cada material a una de ellas. Las entradas y salidas se registran como movimientos; el saldo de cada material se actualiza de forma atómica y una salida no puede dejarlo negativo. La página consulta de nuevo los datos cada 5 segundos mientras está visible, además de actualizarse al registrar un cambio.
+
+El esquema en `db/schema.sql` se aplica al iniciar la conexión a Postgres. Durante la primera ejecución de esta versión, los materiales existentes pasan a una bodega **General** de su empresa y reciben un movimiento de saldo inicial. Configura `DATABASE_URL` como indica `.env.example` antes de iniciar la aplicación.
+
 First, run the development server:
 
 ```bash

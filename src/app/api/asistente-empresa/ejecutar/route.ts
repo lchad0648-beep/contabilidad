@@ -40,13 +40,17 @@ export async function POST(req: NextRequest) {
       const cantidad = numero(p.cantidad);
       const tipoPrecio = texto(p.tipo_precio, 20);
       const precioPorStack = numero(p.precio_por_stack);
-      if (!nombre || cantidad === null || !tipoPrecio || !TIPOS_PRECIO.has(tipoPrecio) || precioPorStack === null) {
+      const bodegaNombre = texto(p.bodega, 120);
+      if (!nombre || cantidad === null || cantidad < 0 || !tipoPrecio || !TIPOS_PRECIO.has(tipoPrecio) || precioPorStack === null || precioPorStack < 0 || !bodegaNombre) {
         return NextResponse.json({ error: "Faltan datos válidos para el material." }, { status: 400 });
       }
       const stackSize = numeroPositivo(p.stack_size);
-      const { crearMaterial } = await import("@/lib/empresa-materiales");
+      const { crearMaterial, listBodegas } = await import("@/lib/empresa-materiales");
+      const bodega = (await listBodegas(empresa.id)).find((b) => b.nombre.toLowerCase() === bodegaNombre.toLowerCase());
+      if (!bodega) return NextResponse.json({ error: "No encontré esa bodega. Créala primero en Logística." }, { status: 400 });
       await crearMaterial(
         empresa.id,
+        bodega.id,
         nombre,
         cantidad,
         tipoPrecio as "unidad" | "stack64" | "stack_custom",
