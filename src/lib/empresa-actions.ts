@@ -4,7 +4,7 @@ import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { getCurrentEmpresa } from "./empresa-auth";
 import { getCurrentUser } from "./auth";
-import { crearMaterial, eliminarMaterial } from "./empresa-materiales";
+import { crearMaterial, eliminarMaterial, crearBodega, registrarMovimiento } from "./empresa-materiales";
 import {
   contratarUsuario,
   despedirEmpleado,
@@ -48,17 +48,45 @@ async function requireUser() {
 
 export async function crearMaterialAction(formData: FormData) {
   const empresa = await requireEmpresa();
+  const bodegaId = Number(formData.get("bodega_id"));
   const nombre = String(formData.get("nombre") ?? "").trim();
   const cantidad = Number(formData.get("cantidad") ?? 0);
   const tipoPrecio = String(formData.get("tipo_precio") ?? "unidad") as "unidad" | "stack64" | "stack_custom";
   const stackSize = formData.get("stack_size") ? Number(formData.get("stack_size")) : null;
   const precioPorStack = Number(formData.get("precio_por_stack") ?? 0);
 
-  if (!nombre) throw new Error("El nombre es obligatorio.");
+  if (!nombre || nombre.length > 120) throw new Error("Indica un nombre válido.");
+  if (!Number.isSafeInteger(bodegaId) || bodegaId <= 0) throw new Error("Selecciona una bodega.");
+  if (!Number.isFinite(cantidad) || cantidad < 0 || !Number.isFinite(precioPorStack) || precioPorStack < 0)
+    throw new Error("La cantidad y el precio deben ser positivos.");
+  if (!["unidad", "stack64", "stack_custom"].includes(tipoPrecio) ||
+      (tipoPrecio === "stack_custom" && (!Number.isSafeInteger(stackSize) || (stackSize ?? 0) < 1)))
+    throw new Error("Tipo de precio o tamaño de stack inválido.");
 
-  await crearMaterial(empresa.id, nombre, cantidad, tipoPrecio, stackSize, precioPorStack);
+  await crearMaterial(empresa.id, bodegaId, nombre, cantidad, tipoPrecio, stackSize, precioPorStack);
   revalidatePath("/empresa/logistica");
   redirect("/empresa/logistica");
+}
+
+export async function crearBodegaAction(formData: FormData) {
+  const empresa = await requireEmpresa();
+  const nombre = String(formData.get("nombre") ?? "").trim();
+  if (!nombre || nombre.length > 120) throw new Error("Indica un nombre de bodega válido.");
+  await crearBodega(empresa.id, nombre);
+  revalidatePath("/empresa/logistica");
+}
+
+export async function registrarMovimientoAction(formData: FormData) {
+  const empresa = await requireEmpresa();
+  const materialId = Number(formData.get("material_id"));
+  const cantidad = Number(formData.get("cantidad"));
+  const tipo = String(formData.get("tipo"));
+  const descripcion = String(formData.get("descripcion") ?? "").trim();
+  if (!Number.isSafeInteger(materialId) || materialId <= 0 || !Number.isFinite(cantidad) || cantidad <= 0 ||
+      !["entrada", "salida"].includes(tipo) || descripcion.length > 250)
+    throw new Error("Movimiento inválido.");
+  await registrarMovimiento(empresa.id, materialId, tipo === "entrada" ? cantidad : -cantidad, descripcion);
+  revalidatePath("/empresa/logistica");
 }
 
 export async function eliminarMaterialAction(id: number) {

@@ -84,7 +84,7 @@ export default function Sidebar({ isAdmin, tieneEmpleo }: { isAdmin: boolean; ti
             href="/admin/empresas"
             icon="money-bag"
             label="Empresas"
-            active={pathname === "/admin/empresas"}
+            active={pathname?.startsWith("/admin/empresas")}
           />
         </>
       )}

@@ -1,8 +1,8 @@
 "use client";
 
-import { useState } from "react";
 import Link from "next/link";
 import { crearMaterialAction } from "@/lib/empresa-actions";
+import { useEffect, useState } from "react";
 
 type TipoPrecio = "unidad" | "stack64" | "stack_custom";
 
@@ -14,12 +14,24 @@ const TIPO_OPTIONS: { value: TipoPrecio; label: string; description: string }[] 
 
 export default function NuevoMaterialPage() {
   const [tipoPrecio, setTipoPrecio] = useState<TipoPrecio>("unidad");
+  const [bodegas, setBodegas] = useState<{id: number; nombre: string}[]>([]);
+  useEffect(() => {
+    fetch("/api/empresa/bodegas").then((r) => r.json()).then(setBodegas).catch(() => setBodegas([]));
+  }, []);
 
   return (
     <div className="animate-fade-in-up mx-auto max-w-lg">
       <h1 className="mb-6 text-2xl font-semibold text-gray-900 dark:text-slate-100">Añadir material</h1>
 
       <form action={crearMaterialAction} className="glass-card space-y-4 rounded-2xl p-6">
+        <div>
+          <label htmlFor="bodega_id" className="mb-1 block text-sm font-medium text-gray-700 dark:text-slate-300">Bodega</label>
+          <select id="bodega_id" name="bodega_id" required className="w-full rounded-xl border border-black/10 bg-white/60 px-3 py-2 text-sm dark:bg-slate-800 dark:text-slate-100">
+            <option value="">Selecciona una bodega</option>
+            {bodegas.map((b) => <option key={b.id} value={b.id}>{b.nombre}</option>)}
+          </select>
+          {bodegas.length === 0 && <p className="mt-1 text-xs text-gray-500">Crea una bodega en Logística antes de añadir materiales.</p>}
+        </div>
         <div>
           <label className="mb-1 block text-sm font-medium text-gray-700 dark:text-slate-300">Nombre</label>
           <input

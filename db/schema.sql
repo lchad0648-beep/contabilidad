@@ -308,6 +308,15 @@ CREATE TABLE IF NOT EXISTS empresa_transferencias (
 -- cual se ingresó (por unidad, por stack de 64 o por stack de tamaño
 -- personalizado) junto con el tamaño del stack usado, para poder mostrar el
 -- precio unitario y el total sin perder cómo lo cargó la empresa.
+CREATE TABLE IF NOT EXISTS empresa_bodegas (
+  id BIGSERIAL PRIMARY KEY,
+  empresa_id BIGINT NOT NULL REFERENCES empresas(id) ON DELETE CASCADE,
+  nombre TEXT NOT NULL CHECK (length(trim(nombre)) > 0),
+  created_at TIMESTAMP NOT NULL DEFAULT now(),
+  UNIQUE (empresa_id, nombre),
+  UNIQUE (id, empresa_id)
+);
+
 CREATE TABLE IF NOT EXISTS empresa_materiales (
   id BIGSERIAL PRIMARY KEY,
   empresa_id BIGINT NOT NULL REFERENCES empresas(id) ON DELETE CASCADE,
@@ -317,6 +326,44 @@ CREATE TABLE IF NOT EXISTS empresa_materiales (
   stack_size INTEGER NOT NULL DEFAULT 1,
   precio_por_stack DOUBLE PRECISION NOT NULL DEFAULT 0,
   created_at TIMESTAMP NOT NULL DEFAULT now()
+);
+
+-- Los materiales anteriores se conservan en una bodega inicial por empresa.
+INSERT INTO empresa_bodegas (empresa_id, nombre)
+SELECT DISTINCT empresa_id, 'General' FROM empresa_materiales
+ON CONFLICT (empresa_id, nombre) DO NOTHING;
+
+ALTER TABLE empresa_materiales ADD COLUMN IF NOT EXISTS bodega_id BIGINT;
+UPDATE empresa_materiales m SET bodega_id = b.id
+FROM empresa_bodegas b
+WHERE m.bodega_id IS NULL AND b.empresa_id = m.empresa_id AND b.nombre = 'General';
+
+DO $$ BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'empresa_materiales_bodega_empresa_fk') THEN
+    ALTER TABLE empresa_materiales ADD CONSTRAINT empresa_materiales_bodega_empresa_fk
+      FOREIGN KEY (bodega_id, empresa_id) REFERENCES empresa_bodegas(id, empresa_id);
+  END IF;
+END $$;
+
+CREATE TABLE IF NOT EXISTS empresa_movimientos_material (
+  id BIGSERIAL PRIMARY KEY,
+  empresa_id BIGINT NOT NULL REFERENCES empresas(id) ON DELETE CASCADE,
+  material_id BIGINT NOT NULL REFERENCES empresa_materiales(id) ON DELETE CASCADE,
+  bodega_id BIGINT NOT NULL REFERENCES empresa_bodegas(id) ON DELETE CASCADE,
+  cantidad DOUBLE PRECISION NOT NULL CHECK (cantidad <> 0),
+  descripcion TEXT,
+  created_at TIMESTAMP NOT NULL DEFAULT now()
+);
+
+CREATE INDEX IF NOT EXISTS empresa_movimientos_material_material_idx
+  ON empresa_movimientos_material (material_id, created_at DESC);
+
+-- Historial inicial para el inventario existente. La clave evita duplicarlo al arrancar.
+INSERT INTO empresa_movimientos_material (empresa_id, material_id, bodega_id, cantidad, descripcion)
+SELECT m.empresa_id, m.id, m.bodega_id, m.cantidad, 'Saldo inicial'
+FROM empresa_materiales m
+WHERE m.cantidad <> 0 AND NOT EXISTS (
+  SELECT 1 FROM empresa_movimientos_material mm WHERE mm.material_id = m.id
 );
 
 -- Empleados: relación empresa-usuario. Mientras un usuario no tenga fila con

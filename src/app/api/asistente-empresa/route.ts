@@ -25,7 +25,7 @@ Reglas estrictas:
 - El JSON debe ser válido y usar exactamente las claves indicadas.
 
 Tipos de acción disponibles:
-- crear_material: {"nombre": string, "cantidad": number, "tipo_precio": "unidad"|"stack64"|"stack_custom", "stack_size": number (solo si tipo_precio es stack_custom), "precio_por_stack": number} — añade un objeto a Logística.
+- crear_material: {"bodega": string (nombre exacto de una bodega existente), "nombre": string, "cantidad": number, "tipo_precio": "unidad"|"stack64"|"stack_custom", "stack_size": number (solo si tipo_precio es stack_custom), "precio_por_stack": number} — añade un objeto a Logística.
 - contratar_empleado: {"usuario": string (username exacto), "salario": number} — contrata a un usuario existente. Debe aparecer en la lista de "usuarios contratables" de abajo si ya se buscó.
 - actualizar_salario: {"empleado": string (username), "salario": number}
 - pagar_salario: {"empleado": string (username)} — paga ahora mismo el salario de ese empleado.

@@ -2,6 +2,7 @@ import { redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/auth";
 import { listEmpresasConEstadoBolsa } from "@/lib/bolsa";
 import Icon from "@/components/Icon";
+import Link from "next/link";
 
 export default async function AdminEmpresasPage() {
   const me = await getCurrentUser();
@@ -44,6 +45,7 @@ export default async function AdminEmpresasPage() {
                 <th className="px-4 py-2 text-right font-medium text-gray-600 dark:text-slate-300">
                   Valor comisión banco
                 </th>
+                <th className="px-4 py-2 text-right font-medium text-gray-600 dark:text-slate-300">Inventario</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-black/5 dark:divide-white/5">
@@ -67,6 +69,7 @@ export default async function AdminEmpresasPage() {
                       ? e.valor_comision_banco.toLocaleString("es", { style: "currency", currency: "USD" })
                       : "—"}
                   </td>
+                  <td className="px-4 py-2 text-right"><Link href={`/admin/empresas/${e.id}/bodegas`} className="text-blue-600 hover:underline dark:text-blue-400">Ver bodegas</Link></td>
                 </tr>
               ))}
             </tbody>
